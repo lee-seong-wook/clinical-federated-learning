@@ -256,6 +256,4 @@ code was reorganised into `fl_common/`; the real cohorts were not re-run.
   heterogeneity. The next step is site-level splits for the single-cohort tasks, repeated splits,
   and calibration.
 
-## Contact
 
-Hallym University Medical AI Collaboration · [@lee-seong-wook](https://github.com/lee-seong-wook)
