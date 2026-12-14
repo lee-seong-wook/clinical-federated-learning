@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fl-common"
+version = "0.1.0"
+description = "Shared code for the clinical federated-learning experiments (FedAvg vs centralized on hospital tabular data)"
+requires-python = ">=3.9"
+dependencies = [
+    "numpy>=1.23",
+    "pandas>=1.5",
+    "scikit-learn>=1.2",
+    "torch>=2.0",
+    "matplotlib>=3.6",
+    "seaborn>=0.12",
+    "shap>=0.42",
+    "statsmodels>=0.13",
+    "openpyxl>=3.1",
+]
+
+[project.optional-dependencies]
+notebooks = ["jupyter", "nbconvert", "nbformat"]
+
+[tool.setuptools]
+packages = ["fl_common"]

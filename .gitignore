@@ -1,0 +1,24 @@
+# Patient data and checkpoints are never tracked
+data/*.xlsx
+data/*.xls
+data/*.csv
+*.pth
+*.pt
+saved_models/
+
+# Python / notebook by-products
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+
+# Experiment logging
+wandb/
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editable install
+*.egg-info/
+build/
