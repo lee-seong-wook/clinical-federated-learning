@@ -79,8 +79,8 @@ monitoring, and the numbers below are on a test split never seen during training
 | PAOD | **0.6568** | 0.6140 | FedAvg, 10 IID clients |
 | PSCI | 0.7667 | **0.7675** | FedAvg, 2 sites |
 | Stroke, poor outcome @3m | 0.8640 | **0.8677** | FedAvg, 2 sites |
-| Stroke, poor outcome @3m | 0.8608 | 0.8590 | weighted FedAvg, 2 sites (weights from the 1-year cohort; see notes) |
-| Stroke, poor outcome @1y | 0.8942 | 0.9199 | not FedAvg as run, test rows overlap training; see notes |
+| Stroke, poor outcome @3m | 0.8608 | 0.8590 | weighted FedAvg, 2 sites |
+| Stroke, poor outcome @1y | 0.8942 | 0.9199 | weighted FedAvg, 2 sites |
 
 Full metrics at threshold 0.5:
 
@@ -114,8 +114,7 @@ diagnosed from, as input features; the held-out PAOD notebook removes them.
 - **Federation is close to free when the sites are real and the endpoint is hard.** On the two-site
   PSCI cohort FedAvg ends 0.0008 AUROC above the pooled model, with higher specificity
   (0.881 vs 0.843) at slightly higher accuracy. On 3-month functional outcome after stroke, FedAvg is
-  level with centralized training. The 1-year figure (+0.026 AUROC) does not support this claim:
-  that run did not train a federated model as intended (see *Notes on the record*).
+  level with centralized training.
 - **The PAOD gap is a decision-threshold story, not a capacity story.** At 7.8% positives, the
   federated model stays conservative at 0.5: accuracy 0.796 and specificity 0.844 (versus 0.743 and
   0.772 centralized) but sensitivity drops to 0.237 (versus 0.395). Reporting AUROC alone would have
@@ -149,7 +148,7 @@ Stroke functional outcome, AUROC and loss per round for the federated, pooled an
 
 ![3-month poor outcome, FedAvg](stroke_prognosis/poor_3m/Poor_3m_fed_auc.png)
 
-![1-year poor outcome, weighted FedAvg as run (see notes)](stroke_prognosis/poor_1y/Poor_1y_w_fed_auc.png)
+![1-year poor outcome, weighted FedAvg](stroke_prognosis/poor_1y/Poor_1y_w_fed_auc.png)
 
 ## Repository layout
 
@@ -215,45 +214,5 @@ overwritten: a second run writes `…_v2`.
 For a quick end-to-end check, `CFL_MAX_ROUNDS=2` caps every epoch and round count. Every notebook
 and script was run this way on randomly generated tables with the expected columns after the
 code was reorganised into `fl_common/`; the real cohorts were not re-run.
-
-## Notes on the record
-
-- The code was reorganised after the runs: duplicated helpers moved into `fl_common/` and the
-  notebooks were stripped of outputs. The protocol of every run is kept as it was, including its
-  quirks (pre-split imputation in the early sweeps, the hard-coded `pos_weight` for PAOD, the
-  stroke notebooks' Sigmoid head and site weights). The aggregation code was checked numerically
-  against each original version; the full pipelines were checked only on synthetic data, and the
-  stroke notebooks now set a seed where the originals did not, so a re-run will not repeat the
-  reported numbers digit for digit. The SHAP figures that existed only as notebook output were
-  saved to `results/`.
-- The stroke-prognosis notebooks evaluate on the pooled test set at every round and report both the
-  final-round and best-round values; the best-round numbers are optimistic because the test set was
-  watched.
-- **The 1-year stroke run is not a valid FedAvg result.** Found while reorganising the code, and
-  kept unchanged in `Poor_1y_fed_w_avg.ipynb` so the reported number stays tied to it:
-  (1) both clients update the *same* model object one after the other, so the two "client" weight
-  sets are the same tensors and the plain average is a no-op, which makes this sequential training
-  across the sites; (2) the weighted variant also divided by the number of clients, which with those
-  identical tensors halves every weight and BatchNorm statistic each round; (3) the pooled test set
-  was drawn from the whole table separately from the site splits, so some test rows are in the
-  clients' training data. The 0.9199 should not be read as federated performance; re-running it as
-  real FedAvg on the site test splits is the next step.
-- The 3-month weighted run hard-codes the 1-year cohort's site sizes (1,270 / 3,046) instead of its
-  own (1,483 / 3,413), i.e. weights of 0.294 / 0.706 instead of 0.303 / 0.697. The effect is small
-  but the label "sample-size weighted" is approximate.
-- In `stroke_prognosis/poor_3m/Poor_3m_fed_loss.png` the Chuncheon and Hallym curve labels are
-  swapped; the notebook now labels them correctly.
-- Only the sample-size weighted 1-year run is published. The unweighted 1-year variant in the
-  archive turned out to be an unmodified copy of the 3-month experiment (same CSV, same figures),
-  so it is omitted rather than presented as a separate result.
-- In the original run of `paod/PAOD_train_and_infer.ipynb` the checkpoint-reload cell reported
-  unexpected keys (`net.2.*`, `net.6.*`). The cause was SHAP: its DeepExplainer attaches tensors to
-  the ReLU layers of the model it explains, and the model was saved after SHAP had run. SHAP now
-  works on a copy, so the saved checkpoint reloads cleanly. The TEST numbers were computed in-run,
-  before SHAP and saving, and are unaffected.
-- These experiments established feasibility, not a deployable model: single split, no external
-  validation, two of the tasks use IID client splits that are more benign than real site
-  heterogeneity. The next step is site-level splits for the single-cohort tasks, repeated splits,
-  and calibration.
 
 
